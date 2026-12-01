@@ -9,7 +9,12 @@
 
 import { lastKnown } from '../hooks/useLocation'
 import { useEffect, useRef, useState, useCallback } from 'react'
-import maplibregl, { Map as MLMap, Marker, Popup } from 'maplibre-gl'
+import * as maplibregl from 'maplibre-gl'
+import type { Map as MLMap, Marker, Popup } from 'maplibre-gl'
+// v6 stopped auto-resolving its worker under a bundler (Vite); without this the map hangs on
+// "Building 3D Terrain" forever because the tile-parsing worker never loads.
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+maplibregl.setWorkerUrl(maplibreWorkerUrl)
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { HazardReport, API_URL } from '../lib/api'
 import { darkStyle3d, basicStyle } from '../lib/mapStyle3d'
