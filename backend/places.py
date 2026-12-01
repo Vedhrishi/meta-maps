@@ -132,7 +132,11 @@ class Detail:
                 for line in f:
                     a = line.rstrip("\n").split("|")
                     if len(a) >= 5:
-                        self.rows.append((norm(a[0]), a[0], a[1], float(a[2]), float(a[3]), a[4]))
+                        subn = norm(a[1])
+                        self.rows.append((
+                            norm(a[0]), a[0], a[1], float(a[2]), float(a[3]), a[4],
+                            subn, subn.split(" ") if subn else [],
+                        ))
             print(f"[places] {len(self.rows)} Hyderabad detail places loaded")
         try:
             import json
@@ -163,11 +167,32 @@ class Detail:
             n = norm(u["name"])
             if nq in n:
                 hits.append((5000, u))
-        for n, name, sub, la, ln, k in self.rows:
-            if n == nq: s = 3000
-            elif n.startswith(nq): s = 2500
-            elif all(any(t.startswith(x) for t in n.split(" ")) for x in qt): s = 2000
-            else: continue
+        for n, name, sub, la, ln, k, subn, subtoks in self.rows:
+            ntoks = n.split(" ")
+            if n == nq:
+                s = 3000
+            elif n.startswith(nq):
+                s = 2500
+            else:
+                # every query word must prefix-match the name, or failing that the address/locality/category
+                # (so a locality or landmark the name itself doesn't mention still finds the place); a
+                # last-resort substring match on the address catches typos and mid-word text.
+                matched = True
+                addr_hit = loose_hit = False
+                for t in qt:
+                    if any(tok.startswith(t) for tok in ntoks):
+                        continue
+                    if subtoks and any(tok.startswith(t) for tok in subtoks):
+                        addr_hit = True
+                        continue
+                    if len(t) >= 3 and subn and t in subn:
+                        loose_hit = True
+                        continue
+                    matched = False
+                    break
+                if not matched:
+                    continue
+                s = 1600 if addr_hit else (900 if loose_hit else 2000)
             if k == "B": s -= 150
             if near:
                 dx = (ln - near[1]) * math.cos(math.radians(near[0]))

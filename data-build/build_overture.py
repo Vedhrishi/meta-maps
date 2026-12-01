@@ -4,7 +4,7 @@ Output (gzip TSV, name|sub|lat|lng|kind): hyd_places.tsv.gz
 """
 import duckdb, re, subprocess, sys, os, gzip, time
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
-REL = "2026-10-21.0"
+REL = "2026-11-18.0"
 BB = (78.15, 17.15, 78.75, 17.65)  # Greater Hyderabad + Cyberabad + Secunderabad
 BASE = "https://overturemaps-us-west-2.s3.amazonaws.com/"
 def keys(th, ty):

@@ -153,8 +153,9 @@ export async function searchPlaces(
   ]
   let liveErr: unknown = null
   const live = photonSearch(query, near).then(add).catch(e => { liveErr = e })
-  // slower second opinions: only worth asking when the faster layers found little
-  const extra = new Promise<void>(res => setTimeout(res, 900)).then(async () => {
+  // slower second opinions: only worth asking when the faster layers found little. Don't force a flat
+  // 900ms wait when the fast layers already answered sooner — just cap how long we wait for them.
+  const extra = Promise.race([Promise.all(layers), new Promise<void>(res => setTimeout(res, 900))]).then(async () => {
     if (merged.length >= 4) return
     await Promise.all([
       nominatimSearch(query, near).then(add).catch(() => {}),

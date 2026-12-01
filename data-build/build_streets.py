@@ -4,7 +4,7 @@ Each row: street name|road type|lat|lng|S   (one row per name per ~1 km block)
 """
 import duckdb, re, subprocess, sys, os, gzip, json, shutil, time
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
-REL = "2026-10-21.0"
+REL = "2026-11-18.0"
 BASE = "https://overturemaps-us-west-2.s3.amazonaws.com/"
 def keys(th, ty):
     x = subprocess.run(["curl", "-s", "-m", "60", f"{BASE}?list-type=2&prefix=release/{REL}/theme={th}/type={ty}/"], capture_output=True, text=True).stdout

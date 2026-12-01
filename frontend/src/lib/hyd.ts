@@ -7,7 +7,7 @@
 import { norm } from './gazetteer'
 
 export interface HPlace { name: string; sub: string; lat: number; lng: number }
-interface Row { name: string; n: string; sub: string; lat: number; lng: number; k: string; toks: string[] }
+interface Row { name: string; n: string; sub: string; subN: string; lat: number; lng: number; k: string; toks: string[]; subToks: string[] }
 
 const ROOT = `${import.meta.env.BASE_URL}data/`
 const KINDS = ['cells', 'streets'] as const   // places and buildings, then street and lane names
@@ -43,7 +43,11 @@ function loadCell(path: string): Promise<Row[]> {
         if (a.length < 5) continue
         const n = norm(a[0])
         if (!n) continue
-        out.push({ name: a[0], n, sub: a[1], lat: +a[2], lng: +a[3], k: a[4], toks: n.split(' ') })
+        const subN = norm(a[1] || '')
+        out.push({
+          name: a[0], n, sub: a[1], subN, lat: +a[2], lng: +a[3], k: a[4],
+          toks: n.split(' '), subToks: subN ? subN.split(' ') : [],
+        })
       }
       return out
     })().catch(e => { cells.delete(path); throw e })
@@ -79,8 +83,20 @@ export async function searchDetail(q: string, near: { lat: number; lng: number }
     let s = 0
     if (r.n === nq) s = 3000
     else if (r.n.startsWith(nq)) s = 2500
-    else if (qt.every(t => r.toks.some(x => x.startsWith(t)))) s = 2000
-    else continue
+    else {
+      // every query word must prefix-match the name, or failing that the address/locality/category —
+      // so "banjara hills" finds a shop whose sub says "restaurant, banjara hills" even though its
+      // name never mentions the area. A last-resort substring match catches typos and mid-word text.
+      let matched = true, addrHit = false, looseHit = false
+      for (const t of qt) {
+        if (r.toks.some(x => x.startsWith(t))) continue
+        if (r.subToks.some(x => x.startsWith(t))) { addrHit = true; continue }
+        if (t.length >= 3 && r.subN.includes(t)) { looseHit = true; continue }
+        matched = false; break
+      }
+      if (!matched) continue
+      s = addrHit ? 1600 : looseHit ? 900 : 2000
+    }
     if (r.k === 'B') s -= 150
     if (r.k === 'S') s -= 60
     const dx = (r.lng - near.lng) * Math.cos(near.lat * Math.PI / 180)

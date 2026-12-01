@@ -4,7 +4,7 @@ Output: outdir/cells/<lat>_<lng>.tsv.gz  (name|description|lat|lng|kind) and out
 """
 import duckdb, re, subprocess, sys, os, gzip, json, shutil, time
 OUT = sys.argv[1] if len(sys.argv) > 1 else "."
-REL = "2026-10-21.0"
+REL = "2026-11-18.0"
 BASE = "https://overturemaps-us-west-2.s3.amazonaws.com/"
 CITIES = {  # bounding boxes for named buildings (apartments, malls, temples...) in the biggest metros
     "mumbai": (72.75, 18.85, 73.2, 19.4), "delhi": (76.85, 28.35, 77.55, 28.9), "bengaluru": (77.35, 12.8, 77.85, 13.2),
