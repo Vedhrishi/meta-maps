@@ -123,7 +123,7 @@ app = FastAPI(title="Meta Maps API", version="2.0.0", lifespan=lifespan)
 
 _origins = [o.strip() for o in os.getenv(
     "ALLOWED_ORIGINS",
-    "https://vedhrishi.github.io,http://localhost:5173,http://localhost:4173,http://127.0.0.1:4173",
+    "https://vedhrishi-meta-maps.vercel.app,https://vedhrishi.github.io,http://localhost:5173,http://localhost:4173,http://127.0.0.1:4173",
 ).split(",") if o.strip()]
 
 app.add_middleware(

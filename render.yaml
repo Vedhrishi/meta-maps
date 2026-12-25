@@ -19,7 +19,7 @@ services:
       - key: GEMINI_MODEL
         value: gemini-flash-latest
       - key: ALLOWED_ORIGINS
-        value: https://vedhrishi.github.io,http://localhost:5173,http://localhost:4173
+        value: https://vedhrishi-meta-maps.vercel.app,https://vedhrishi.github.io,http://localhost:5173,http://localhost:4173
       - key: TOMTOM_API_KEY
         sync: false          # Optional: free key from developer.tomtom.com turns on live traffic
       - key: SEED_DEMO

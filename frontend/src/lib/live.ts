@@ -78,7 +78,7 @@ export function clearLiveCodeFromUrl() {
 export function liveLink(code: string): string {
   const base = typeof location !== 'undefined' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1'
     ? location.origin + import.meta.env.BASE_URL
-    : 'https://vedhrishi.github.io/meta-maps/'
+    : 'https://vedhrishi-meta-maps.vercel.app/meta-maps/'
   const u = new URL(base)
   u.searchParams.set('live', code)
   return u.toString()

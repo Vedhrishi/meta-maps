@@ -2,7 +2,7 @@
 
 Navigation that knows about the road, not just the route. Drivers report potholes, flooding, accidents and broken signals with one photo or one sentence. A vision model checks the photo, the hazard appears on every nearby driver's map within seconds, routes are ranked around it, and a Guardian agent reroutes you mid-drive when a serious hazard appears ahead.
 
-**Live app:** https://vedhrishi.github.io/meta-maps/
+**Live app:** https://vedhrishi-meta-maps.vercel.app/meta-maps/
 **Built by:** [Pasupuleti Vedh Rishi](https://www.linkedin.com/in/vedhrishi-pasupuleti/)
 **Built for:** Meta Global AI Developer Hackathon (Oct 26 – Nov 4, 2026), Indie Developer track, "Build for Your World".
 
@@ -82,7 +82,7 @@ Backend environment variables: `MUSE_API_KEY` (Meta Model API), `AI_PROVIDER=aut
 - Rain forecast: Open-Meteo, with MET Norway as backup.
 - Hazards come only from user reports. There is no public national pothole dataset, so coverage grows with use.
 
-Privacy policy: https://vedhrishi.github.io/meta-maps/privacy.html
+Privacy policy: https://vedhrishi-meta-maps.vercel.app/meta-maps/privacy.html
 
 ## License
 

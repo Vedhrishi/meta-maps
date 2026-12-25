@@ -8,7 +8,7 @@ export type ShareResult = 'shared' | 'whatsapp' | 'copied' | 'cancelled' | 'fail
 
 const APP_URL = typeof location !== 'undefined' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1'
   ? location.origin + import.meta.env.BASE_URL
-  : 'https://vedhrishi.github.io/meta-maps/'
+  : 'https://vedhrishi-meta-maps.vercel.app/meta-maps/'
 
 /** A link that opens the app with this place as the destination. */
 export function placeLink(lat: number, lng: number, label?: string): string {
