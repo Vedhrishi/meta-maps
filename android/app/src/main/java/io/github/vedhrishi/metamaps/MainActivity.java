@@ -48,7 +48,7 @@ import java.util.List;
  * so updating the site updates the app.
  */
 public class MainActivity extends Activity {
-    private static final String HOME = "https://vedhrishi.github.io/meta-maps/";
+    private static final String HOME = "https://vedhrishi-meta-maps.vercel.app/meta-maps/";
     private static final int REQ_PERMS = 10, REQ_FILE = 11;
 
     private WebView web;
@@ -218,7 +218,7 @@ public class MainActivity extends Activity {
 
     private String startUrl(Intent i) {
         Uri d = i != null ? i.getData() : null;
-        if (d != null && "vedhrishi.github.io".equals(d.getHost()) && d.getPath() != null && d.getPath().startsWith("/meta-maps")) return d.toString();
+        if (d != null && "vedhrishi-meta-maps.vercel.app".equals(d.getHost()) && d.getPath() != null && d.getPath().startsWith("/meta-maps")) return d.toString();
         return HOME;
     }
 
@@ -287,7 +287,7 @@ public class MainActivity extends Activity {
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
             Uri u = req.getUrl();
             String scheme = u.getScheme() == null ? "" : u.getScheme();
-            if (("https".equals(scheme) || "http".equals(scheme)) && "vedhrishi.github.io".equals(u.getHost())) return false;
+            if (("https".equals(scheme) || "http".equals(scheme)) && "vedhrishi-meta-maps.vercel.app".equals(u.getHost())) return false;
             try {
                 Intent i = new Intent("tel".equals(scheme) ? Intent.ACTION_DIAL : Intent.ACTION_VIEW, u);
                 startActivity(i);

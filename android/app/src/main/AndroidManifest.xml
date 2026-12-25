@@ -39,7 +39,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="vedhrishi.github.io" android:pathPrefix="/meta-maps" />
+                <data android:scheme="https" android:host="vedhrishi-meta-maps.vercel.app" android:pathPrefix="/meta-maps" />
             </intent-filter>
         </activity>
 

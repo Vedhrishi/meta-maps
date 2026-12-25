@@ -4,7 +4,7 @@
 **Short description (80):** Voice-first maps that route around potholes, floods and accidents.
 **Category:** Maps & Navigation   **Tags:** Navigation, Travel
 **Contact email:** deekshith.k.090325@gmail.com
-**Privacy policy URL:** https://vedhrishi.github.io/meta-maps/privacy.html
+**Privacy policy URL:** https://vedhrishi-meta-maps.vercel.app/meta-maps/privacy.html
 
 ## Full description
 Most maps tell you the fastest road. Meta Maps tells you the best road today.
