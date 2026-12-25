@@ -83,3 +83,7 @@ Backend environment variables: `MUSE_API_KEY` (Meta Model API), `AI_PROVIDER=aut
 - Hazards come only from user reports. There is no public national pothole dataset, so coverage grows with use.
 
 Privacy policy: https://vedhrishi.github.io/meta-maps/privacy.html
+
+## License
+
+Copyright (c) 2026 Pasupuleti Vedh Rishi. All rights reserved. See [LICENSE](LICENSE).
