@@ -47,7 +47,7 @@ flowchart LR
   B -- WebSocket new_hazard --> A
   A -- routes --> F[OSRM]
   A -- traffic --> B -- flow --> G[TomTom]
-  A -- India places --> H[1° data tiles on GitHub Pages]
+  A -- India places --> H[1° data tiles on Vercel]
 ```
 
 ## Built during the hackathon
@@ -67,12 +67,17 @@ cd frontend && npm install && npm run dev
 
 Backend environment variables: `MUSE_API_KEY` (Meta Model API), `AI_PROVIDER=auto` (Muse when a Meta key is set, else Gemini), `GEMINI_API_KEY` (fallback), `TOMTOM_API_KEY` (live traffic, optional), `SUPABASE_URL` and `SUPABASE_ANON_KEY` (permanent report storage; run `supabase_schema.sql` first; without them reports live in memory).
 
-`GET /health` reports the configured provider, the one actually serving, and whether Meta Model API is reachable. `GET /api/ai-check` runs one test classification.
+`GET /health` reports the configured provider, the one actually serving, and whether Meta Model API is reachable.
 
 ## Deploy
 
 - **Backend:** Render Blueprint from `render.yaml` (service `gemini-maps-api`). Free instances sleep after about 15 minutes; a monitor pinging `/health` every 10 minutes keeps it awake.
-- **Frontend:** GitHub Pages, branch `gh-pages`. The India place tiles live only on that branch (about 96 MB) and are not in `main`.
+- **Frontend:** Vercel, deployed from the `vercel-site` branch, which holds the built app and the India place tiles (about 96 MB, not in `main`).
+
+## Current limits
+
+- Without Supabase configured, reports are held in memory and are lost when the backend restarts.
+- Adding places and upvoting need no account, so they are protected only by rate limits.
 
 ## Data and credits
 
