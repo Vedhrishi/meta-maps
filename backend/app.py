@@ -123,7 +123,7 @@ app = FastAPI(title="Meta Maps API", version="2.0.0", lifespan=lifespan)
 
 _origins = [o.strip() for o in os.getenv(
     "ALLOWED_ORIGINS",
-    "https://vedhrishi-meta-maps.vercel.app,https://vedhrishi.github.io,http://localhost:5173,http://localhost:4173,http://127.0.0.1:4173",
+    "https://vedhrishi-meta-maps.vercel.app,http://localhost:5173,http://localhost:4173,http://127.0.0.1:4173",
 ).split(",") if o.strip()]
 
 app.add_middleware(
@@ -139,22 +139,27 @@ app.add_middleware(
 # ── Abuse protection ──────────────────────────────────────────────────────────
 
 _hits: dict = defaultdict(deque)
+GLOBAL_FACTOR = int(os.getenv("RATE_GLOBAL_FACTOR", "10"))
 
 
 def _limit(request: Request, bucket: str, max_calls: int, per_seconds: int = 60):
     """Tiny in-memory sliding-window rate limit, per client IP and bucket."""
     fwd = request.headers.get("x-forwarded-for", "")
     ip = (fwd.split(",")[0].strip() if fwd else (request.client.host if request.client else "?"))
-    q = _hits[(ip, bucket)]
     now = time.monotonic()
-    while q and now - q[0] > per_seconds:
-        q.popleft()
-    if len(q) >= max_calls:
-        raise HTTPException(429, "Too many requests — slow down a little")
-    q.append(now)
-    if len(_hits) > 5000:  # keep memory bounded
-        for k in [k for k, v in _hits.items() if not v][:1000]:
+    if len(_hits) > 5000:  # keep memory bounded, even against made-up addresses
+        for k in [k for k, v in _hits.items() if not v or now - v[-1] > per_seconds]:
             _hits.pop(k, None)
+    # The forwarded address can be faked, so every bucket also has a ceiling across all callers.
+    checks = [((ip, bucket), max_calls), (("*", bucket), max_calls * GLOBAL_FACTOR)]
+    for key, cap in checks:
+        q = _hits[key]
+        while q and now - q[0] > per_seconds:
+            q.popleft()
+        if len(q) >= cap:
+            raise HTTPException(429, "Too many requests — slow down a little")
+    for key, _cap in checks:
+        _hits[key].append(now)
 
 
 def _metres(lat1, lng1, lat2, lng2) -> float:
@@ -640,7 +645,7 @@ async def analyze(
         raise HTTPException(422, "lat/lng out of range")
     if file.content_type and not file.content_type.startswith("image/"):
         raise HTTPException(415, "Please upload an image")
-    content = await file.read()
+    content = await file.read(10 * 1024 * 1024 + 1)
     if len(content) > 10 * 1024 * 1024:
         raise HTTPException(413, "Image too large (max 10MB)")
     if not content:
@@ -688,58 +693,6 @@ async def analyze(
     return {"is_road_hazard": True, "report": report, "merged": False}
 
 
-@app.get("/api/ai-check")
-async def ai_check(request: Request, deep: int = 0):
-    """Diagnostic: runs one tiny vision call and reports the provider's error (never the key)."""
-    _limit(request, "aicheck", 6)
-    if deep == 2:
-        gk = os.environ.get("GEMINI_API_KEY", "")
-        res = {}
-        async with httpx.AsyncClient(timeout=60) as c:
-            import ai_client
-            for m in ai_client.GEMINI_MODELS:
-                t = time.time()
-                try:
-                    r = await c.post(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent",
-                                     headers={"x-goog-api-key": gk}, json={"contents": [{"parts": [{"text": "Say ok"}]}]})
-                    res[m] = [r.status_code, round(time.time() - t, 2), r.text[:120] if r.status_code != 200 else ""]
-                except Exception as e:
-                    res[m] = [type(e).__name__, round(time.time() - t, 2)]
-        return res
-    if deep:
-        key = os.environ.get("MUSE_API_KEY") or os.environ.get("MODEL_API_KEY") or ""
-        h = {"Authorization": f"Bearer {key}"}
-        out = {"key_set": bool(key)}
-        async with httpx.AsyncClient(timeout=30) as c:
-            try:
-                r = await c.get("https://api.meta.ai/v1/models", headers=h)
-                out["models"] = [r.status_code, r.text[:600]]
-            except Exception as e:
-                out["models"] = str(e)[:200]
-            for mid in ("muse-spark-1.3", "muse-spark-1.2"):
-                try:
-                    r = await c.post("https://api.meta.ai/v1/responses", headers=h, json={"model": mid, "input": "Say ok"})
-                    out["responses_" + mid] = [r.status_code, r.text[:250]]
-                except Exception as e:
-                    out["responses_" + mid] = str(e)[:200]
-            try:
-                r = await c.post("https://api.meta.ai/v1/chat/completions", headers=h, json={"model": "muse-spark-1.3", "messages": [{"role": "user", "content": "Say ok"}]})
-                out["chat_muse-spark-1.3"] = [r.status_code, r.text[:250]]
-            except Exception as e:
-                out["chat_muse-spark-1.3"] = str(e)[:200]
-        return out
-    from PIL import Image
-    buf = io.BytesIO()
-    Image.new("RGB", (64, 64), (128, 128, 128)).save(buf, format="JPEG")
-    try:
-        import ai_client
-        fn = ai_client._muse_analyze if active_provider() == "muse" else analyze_image_sync
-        out = await run_in_threadpool(fn, buf.getvalue())
-        return {"ok": True, "provider": active_provider(), "sample": out}
-    except Exception as e:
-        return {"ok": False, "provider": active_provider(), "error": f"{type(e).__name__}: {str(e)[:400]}"}
-
-
 @app.post("/api/transcribe")
 async def transcribe(
     request: Request,
@@ -747,7 +700,7 @@ async def transcribe(
 ):
     """Transcribe voice command audio (WebM/WAV from browser)."""
     _limit(request, "transcribe", 45)
-    content = await file.read()
+    content = await file.read(5 * 1024 * 1024 + 1)
     if len(content) > 5 * 1024 * 1024:
         raise HTTPException(413, "Audio too large (max 5MB)")
     mime = file.content_type or ""

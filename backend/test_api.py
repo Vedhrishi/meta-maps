@@ -1,4 +1,5 @@
 """Run: AI_PROVIDER=mock pytest -q  (no API keys needed)"""
+import pytest
 import io, os
 os.environ["AI_PROVIDER"] = "mock"
 from fastapi.testclient import TestClient
@@ -289,3 +290,20 @@ def test_muse_down_serves_gemini_and_background_check_switches_back(monkeypatch)
         if not ai_client._MUSE_PROBING: break
         _t.sleep(0.05)
     assert ai_client._MUSE_DOWN_UNTIL == 0.0 and ai_client.ai_status()["serving"] == "muse"
+
+
+def test_faked_forwarded_address_cannot_dodge_the_limit(monkeypatch):
+    import app as api
+    from fastapi import HTTPException
+
+    class Req:
+        client = None
+        def __init__(self, ip): self.headers = {"x-forwarded-for": ip}
+
+    api._hits.clear()
+    monkeypatch.setattr(api, "GLOBAL_FACTOR", 2)
+    api._limit(Req("1.1.1.1"), "t", 1)
+    api._limit(Req("2.2.2.2"), "t", 1)
+    with pytest.raises(HTTPException):
+        api._limit(Req("3.3.3.3"), "t", 1)
+    api._hits.clear()
