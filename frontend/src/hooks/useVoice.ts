@@ -133,12 +133,6 @@ function pickVoice(): SpeechSynthesisVoice | null {
   return chosenVoice
 }
 
-/** The Android app has a native voice (WebView's own speechSynthesis is often silent). */
-function nativeVoice(): { speak: (t: string) => void } | null {
-  const b = (window as any).MetaMapsApp
-  return b && typeof b.speak === 'function' ? b : null
-}
-
 /** Mobile Chrome only lets a page talk after a touch: say nothing once on the first tap to unlock it. */
 let unlocked = false
 if (typeof document !== 'undefined') {
@@ -153,16 +147,6 @@ if (typeof document !== 'undefined') {
 
 export function speak(text: string) {
   if (!text) return
-  const native = nativeVoice()
-  if (native) {
-    let done = false
-    const finish = () => { if (done) return; done = true; setTimeout(() => setTts(false), 250) }
-    ;(window as any).__mmTtsDone = () => { clearTimeout(guard); finish() }
-    const guard = setTimeout(finish, 2500 + text.length * 95)
-    setTts(true)
-    try { native.speak(text) } catch { clearTimeout(guard); finish() }
-    return
-  }
   if (!('speechSynthesis' in window)) return
   const synth = window.speechSynthesis
   synth.cancel()
@@ -213,9 +197,6 @@ export type VoiceStatus =
 
 /** iPhone and iPad: Safari's speech recognition stops and restarts unpredictably, and is
  *  unavailable in home-screen apps, so they use tap-to-talk with server transcription. */
-/** Our Android app: WebView has no working Web Speech recognition, so it listens through the open microphone. */
-export function isApp(): boolean { return /MetaMapsApp/.test(navigator.userAgent) }
-
 export function isIOS(): boolean {
   const ua = navigator.userAgent
   return /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints ?? 0) > 1)
@@ -594,7 +575,7 @@ export function useVoice({ onCommand, enabled = true }: UseVoiceOptions) {
   useEffect(() => {
     const w = window as any
     const SR = w.SpeechRecognition || w.webkitSpeechRecognition
-    const push = isIOS() || isApp() || !SR || forcePush.current
+    const push = isIOS() || !SR || forcePush.current
     setMode(push ? 'push' : 'continuous')
     if (!enabled) {
       want.current = false
