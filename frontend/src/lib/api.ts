@@ -1,12 +1,14 @@
 import axios from 'axios'
 
-export const API_URL = import.meta.env.VITE_API_URL || 'https://gemini-maps-api.onrender.com'
+const BACKEND = import.meta.env.VITE_API_URL || 'https://gemini-maps-api.onrender.com'
+// On Vercel, HTTP calls go through same-origin rewrites (vercel.json on the vercel-site branch).
+export const API_URL = typeof location !== 'undefined' && location.hostname.endsWith('.vercel.app') ? location.origin : BACKEND
 /** The free backend sleeps when idle. Waking it now overlaps its start-up with the splash and first paint. */
 if (typeof window !== 'undefined') {
   const wake = () => { fetch(`${API_URL}/health`, { mode: 'cors', cache: 'no-store' }).catch(() => {}) }
   if ('requestIdleCallback' in window) (window as any).requestIdleCallback(wake, { timeout: 1500 }); else setTimeout(wake, 300)
 }
-export const WS_URL = API_URL.replace('https://', 'wss://').replace('http://', 'ws://')
+export const WS_URL = BACKEND.replace('https://', 'wss://').replace('http://', 'ws://')
 
 export interface HazardReport {
   id: string
